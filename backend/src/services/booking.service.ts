@@ -15,6 +15,12 @@ const bookingEventSelect = {
   availableSeats: true,
 } as const;
 
+function assertEventNotStarted(dateTime: Date, message: string, now = new Date()): void {
+  if (dateTime.getTime() <= now.getTime()) {
+    throw new AppError(message, 400);
+  }
+}
+
 export async function createBooking(
   userId: string,
   input: CreateBookingInput
@@ -29,9 +35,11 @@ export async function createBooking(
     }
 
     const now = new Date();
-    if (event.dateTime.getTime() <= now.getTime()) {
-      throw new AppError("Cannot book tickets for a past or already-started event.", 400);
-    }
+    assertEventNotStarted(
+      event.dateTime,
+      "Cannot book tickets for a past or already-started event.",
+      now
+    );
 
     // Atomic conditional update prevents overbooking under concurrent requests
     const seatUpdate = await tx.event.updateMany({
@@ -103,9 +111,10 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
       throw new AppError("Booking is already cancelled.", 409);
     }
 
-    if (existing.event.dateTime.getTime() <= Date.now()) {
-      throw new AppError("Cannot cancel booking after the event has started.", 400);
-    }
+    assertEventNotStarted(
+      existing.event.dateTime,
+      "Cannot cancel booking after the event has started."
+    );
 
     // Conditional status update ensures seats are restored at most once
     const updated = await tx.booking.updateMany({
