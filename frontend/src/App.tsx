@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CalendarDays, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, CalendarDays, Loader2, Sparkles } from "lucide-react";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { BookingModal } from "./components/BookingModal";
 import { EventCard } from "./components/EventCard";
@@ -10,6 +10,7 @@ import { MyBookings } from "./components/MyBookings";
 import { Navbar } from "./components/Navbar";
 import { RegisterForm } from "./components/RegisterForm";
 import { SearchFilter } from "./components/SearchFilter";
+import { ToastContainer, ToastItem, ToastType } from "./components/ToastContainer";
 import { createEventCoverImage, EVENT_CATEGORIES } from "./data/mockData";
 import { ApiError } from "./services/apiClient";
 import { authService, getStoredUser } from "./services/authService";
@@ -60,10 +61,59 @@ export function App() {
   const [bookingEvent, setBookingEvent] = useState<EventItem | null>(null);
   const [pendingBookingEventId, setPendingBookingEventId] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+
+  const dismissToast = useCallback((id: string) => {
+    const existingTimer = toastTimersRef.current.get(id);
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      toastTimersRef.current.delete(id);
+    }
+
+    setToasts((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, isExiting: true } : t))
+    );
+
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 300);
+  }, []);
+
+  const addToast = useCallback(
+    (payload: { type: ToastType; title: string; message: string; detail?: string }) => {
+      const id =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      setToasts((prev) => [
+        ...prev.filter((t) => !(t.title === payload.title && t.message === payload.message && !t.isExiting)),
+        { id, ...payload },
+      ]);
+
+      const timer = window.setTimeout(() => {
+        dismissToast(id);
+      }, 4000);
+      toastTimersRef.current.set(id, timer);
+    },
+    [dismissToast]
+  );
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const showNotice = (message: string) => {
-    setNotice(message);
+    addToast({
+      type: "success",
+      title: "Notification",
+      message,
+    });
   };
 
   const mapApiEvent = (e: ApiEvent): EventItem => {
@@ -309,17 +359,28 @@ export function App() {
       );
       await loadMyBookings();
       setBookingEvent(null);
-      showNotice(
-        `Confirmed ${tickets} ${tickets === 1 ? "ticket" : "tickets"}${
-          targetEvent ? ` for "${targetEvent.name}"` : ""
-        }.`
-      );
+      addToast({
+        type: "success",
+        title: "Booking Successful!",
+        message: "Your tickets have been booked successfully.",
+        detail: targetEvent
+          ? `${tickets} ${tickets === 1 ? "ticket" : "tickets"} • ${targetEvent.name}`
+          : undefined,
+      });
       return null;
     } catch (err) {
-      if (err instanceof ApiError) {
-        return err.message;
-      }
-      return err instanceof Error ? err.message : "Failed to complete booking.";
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to complete booking.";
+      addToast({
+        type: "error",
+        title: "Booking Failed",
+        message,
+      });
+      return message;
     }
   };
 
@@ -341,7 +402,12 @@ export function App() {
       }
       await loadMyBookings();
       const eventName = target?.event?.name ?? events.find((e) => e.id === target?.eventId)?.name;
-      showNotice(`Booking cancelled${eventName ? ` for "${eventName}"` : ""}. Seats restored.`);
+      addToast({
+        type: "success",
+        title: "Cancellation Successful!",
+        message: "Your booking has been cancelled successfully.",
+        detail: eventName ? `${eventName} • Seats restored` : undefined,
+      });
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -350,6 +416,11 @@ export function App() {
             ? err.message
             : "Failed to cancel booking.";
       setBookingsError(message);
+      addToast({
+        type: "error",
+        title: "Cancellation Failed",
+        message,
+      });
     } finally {
       setCancellingBookingId(null);
     }
@@ -448,21 +519,6 @@ export function App() {
       />
 
       <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        {notice && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span>{notice}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              className="text-xs font-semibold text-emerald-300 hover:underline"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
 
         {activeTab === "home" && (
           <HomePage
@@ -625,6 +681,8 @@ export function App() {
       </main>
 
       <Footer onTabChange={handleTabChange} />
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {authModal === "login" && (
         <LoginForm

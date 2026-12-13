@@ -22,7 +22,7 @@ Event ticketing platforms must prevent **overbooking** when multiple users attem
 ## 2. Features
 
 - **User Registration & Login:** Account creation (`USER` role enforced) and unified login for both `USER` and `ADMIN` accounts.
-- **JWT Authentication:** Stateless Bearer token authentication with `bcrypt` password hashing and `sessionStorage` session persistence on the frontend.
+- **JWT Authentication & Login Rate Limiting:** Stateless Bearer token authentication with `bcrypt` password hashing, `sessionStorage` session persistence, and IP-based rate limiting on `POST /api/auth/login` (max 5 failed attempts per 15-minute window, skipping successful logins).
 - **Role-Based Authorization (`USER` and `ADMIN`):** Backend middleware (`authenticate` and `requireRole`) protects admin-only endpoints; frontend routing directs `ADMIN` users to the Admin Dashboard and `USER` users to Upcoming Events.
 - **Event Management (Admin):** Create, update, and delete events (restricted if bookings exist), plus increment seat capacity (`POST /api/events/:id/seats`).
 - **Event Searching & Filtering:** Search upcoming events by name or venue, and filter by category, date range, and price range.
@@ -38,7 +38,7 @@ Event ticketing platforms must prevent **overbooking** when multiple users attem
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 19, TypeScript 6, Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`), Lucide React |
-| **Backend** | Node.js, Express 5, TypeScript 6, `tsx`, `cors`, `dotenv` |
+| **Backend** | Node.js, Express 5, TypeScript 6, `tsx`, `cors`, `dotenv`, `express-rate-limit` |
 | **Database** | PostgreSQL |
 | **ORM** | Prisma 7 (`prisma@7.10.1`, `@prisma/client@7.10.1`, `@prisma/adapter-pg`, `pg`) |
 | **Authentication** | JSON Web Tokens (`jsonwebtoken`) and `bcrypt` |
@@ -76,7 +76,8 @@ event-ticket-booking-system/
 │   │   ├── controllers/              # Request/response handlers (auth, event, booking, health)
 │   │   ├── middleware/
 │   │   │   ├── auth.middleware.ts    # JWT verification (authenticate) & role guard (requireRole)
-│   │   │   └── errorHandler.ts       # AppError, 404 handler, centralized error handler
+│   │   │   ├── errorHandler.ts       # AppError, 404 handler, centralized error handler
+│   │   │   └── rateLimiter.middleware.ts # IP-based login rate limiter (5 failed attempts / 15 min)
 │   │   ├── routes/                   # Express routers (/api/health, /api/auth, /api/events, /api/bookings)
 │   │   ├── services/                 # Business logic & Prisma transactions
 │   │   ├── utils/
@@ -84,8 +85,9 @@ event-ticket-booking-system/
 │   │   └── validators/               # Zod request schemas
 │   └── tests/
 │       ├── auth.test.ts              # Registration, login, and JWT middleware tests
+│       ├── bookings.test.ts          # Booking, concurrency, ownership, and cancellation tests
 │       ├── events.test.ts            # Event CRUD, filtering, authorization, and seat tests
-│       └── bookings.test.ts          # Booking, concurrency, ownership, and cancellation tests
+│       └── loginRateLimit.test.ts    # Login rate-limiting and HTTP 429 tests
 └── frontend/
     ├── .env                          # Local frontend environment variables (gitignored)
     ├── .env.example                  # Frontend environment variable template
@@ -255,7 +257,7 @@ Base URL: `http://localhost:5000/api`
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | No | Public | Verifies API and PostgreSQL database connectivity (`SELECT 1`). |
 | `POST` | `/api/auth/register` | No | Public | Registers a new user (`USER` role enforced), hashes password with `bcrypt`, returns safe user object. |
-| `POST` | `/api/auth/login` | No | Public | Authenticates email & password, returns signed JWT and safe user details. |
+| `POST` | `/api/auth/login` | No (Rate-limited: 5 failed attempts / 15 min per IP) | Public | Authenticates email & password, returns signed JWT and safe user details. |
 | `GET` | `/api/events` | No | Public | Lists upcoming events; supports `search`, `category`, `startDate`, `endDate`, `minPrice`, and `maxPrice` query params. |
 | `GET` | `/api/events/:id` | No | Public | Returns details for a single event by UUID (`404` if not found). |
 | `POST` | `/api/events` | Yes (Bearer JWT) | `ADMIN` | Creates a new upcoming event with unique `eventCode` and `availableSeats = totalSeats`. |
@@ -275,8 +277,9 @@ Base URL: `http://localhost:5000/api`
 cd backend
 npm test
 ```
-Covers **3 test suites (44 tests)**:
+Covers **4 test suites (48 tests)**:
 - `tests/auth.test.ts` (13 tests): `/api/health`, registration success without `passwordHash`, `ADMIN` escalation prevention, duplicate email (`409`), Zod validation (`400`), login JWT issuance, generic `401` invalid credential errors, and `authenticate` middleware checks.
+- `tests/loginRateLimit.test.ts` (4 tests): standard `RateLimit-*` headers, `skipSuccessfulRequests` behavior, 5-failure allowance with HTTP `429` on the 6th failure, and no email enumeration.
 - `tests/events.test.ts` (19 tests): `ADMIN` authorization (`401`/`403`), past date rejection (`400`), unique `eventCode` (`409`), upcoming-only listing, search/category/date/price filtering, seat consistency on updates, seat additions, and deletion restriction (`409`) when bookings exist.
 - `tests/bookings.test.ts` (12 tests): Authentication (`401`), invalid ticket quantities (`400`), past event rejection (`400`), insufficient seats (`409`), `CONFIRMED` booking creation and `totalPrice` calculation, **5-way concurrent booking race test** verifying overbooking prevention, `GET /api/bookings/my` user isolation, cancellation ownership (`403`), started-event cancellation rejection (`400`), seat restoration, and duplicate cancellation rejection (`409`).
 
@@ -325,7 +328,7 @@ All implementation, testing, validation, and final architectural decisions were 
 - Online payment gateway integration (e.g., Stripe) with webhook-verified booking confirmation.
 - Email confirmations and QR code e-ticket generation for confirmed bookings.
 - Server-side pagination and sorting on `GET /api/events` and `GET /api/bookings/my`.
-- Refresh token rotation and rate limiting on authentication endpoints.
+- Refresh token rotation and expanded rate limiting across additional API endpoints.
 - Docker / Docker Compose setup for one-command PostgreSQL, backend, and frontend orchestration.
 - GitHub Actions CI pipeline running `npm test` and `npm run build` on every pull request.
 

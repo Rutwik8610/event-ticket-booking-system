@@ -280,7 +280,7 @@ export function AdminDashboard({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">Price ($)</label>
+                <label className="mb-1 block text-xs font-medium text-slate-300">Price (₹)</label>
                 <input
                   type="number"
                   min={0}

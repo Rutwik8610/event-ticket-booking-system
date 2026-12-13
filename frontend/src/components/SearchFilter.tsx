@@ -98,7 +98,7 @@ export function SearchFilter({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-400">Min Price ($)</label>
+            <label className="mb-1 block text-xs font-medium text-slate-400">Min Price (₹)</label>
             <input
               type="number"
               min={0}
@@ -111,7 +111,7 @@ export function SearchFilter({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-400">Max Price ($)</label>
+            <label className="mb-1 block text-xs font-medium text-slate-400">Max Price (₹)</label>
             <input
               type="number"
               min={0}
