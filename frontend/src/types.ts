@@ -30,6 +30,18 @@ export interface EventItem {
   imageUrl: string;
 }
 
+export interface BookingEventSummary {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPrice: number;
+  totalSeats: number;
+  availableSeats: number;
+}
+
 export interface BookingItem {
   id: string;
   userId: string;
@@ -40,6 +52,7 @@ export interface BookingItem {
   status: BookingStatus;
   createdAt: string;
   cancelledAt: string | null;
+  event?: BookingEventSummary;
 }
 
 export interface FilterState {

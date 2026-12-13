@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Info, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, CalendarDays, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { BookingModal } from "./components/BookingModal";
 import { EventCard } from "./components/EventCard";
@@ -8,13 +8,11 @@ import { MyBookings } from "./components/MyBookings";
 import { Navbar } from "./components/Navbar";
 import { RegisterForm } from "./components/RegisterForm";
 import { SearchFilter } from "./components/SearchFilter";
-import {
-  createEventCoverImage,
-  EVENT_CATEGORIES,
-  INITIAL_MOCK_BOOKINGS,
-  INITIAL_MOCK_EVENTS,
-  INITIAL_MOCK_USERS,
-} from "./data/mockData";
+import { createEventCoverImage, EVENT_CATEGORIES } from "./data/mockData";
+import { ApiError } from "./services/apiClient";
+import { authService, getStoredUser } from "./services/authService";
+import { ApiBookingWithEvent, bookingService } from "./services/bookingService";
+import { ApiEvent, eventService } from "./services/eventService";
 import {
   ActiveTab,
   AuthModalMode,
@@ -22,7 +20,6 @@ import {
   EventFormInput,
   EventItem,
   FilterState,
-  MockUserRecord,
   User,
 } from "./types";
 import { isEventStarted } from "./utils/formatters";
@@ -45,12 +42,18 @@ const CATEGORY_GRADIENTS: Record<string, [string, string]> = {
 };
 
 export function App() {
-  const [users, setUsers] = useState<MockUserRecord[]>(INITIAL_MOCK_USERS);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [events, setEvents] = useState<EventItem[]>(INITIAL_MOCK_EVENTS);
-  const [bookings, setBookings] = useState<BookingItem[]>(INITIAL_MOCK_BOOKINGS);
+  const [currentUser, setCurrentUser] = useState<User | null>(() => getStoredUser());
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(true);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [isLoadingBookings, setIsLoadingBookings] = useState(false);
+  const [bookingsError, setBookingsError] = useState<string | null>(null);
+  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("events");
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
+    getStoredUser()?.role === "ADMIN" ? "admin" : "events"
+  );
   const [authModal, setAuthModal] = useState<AuthModalMode>(null);
   const [bookingEvent, setBookingEvent] = useState<EventItem | null>(null);
   const [pendingBookingEventId, setPendingBookingEventId] = useState<string | null>(null);
@@ -60,6 +63,98 @@ export function App() {
   const showNotice = (message: string) => {
     setNotice(message);
   };
+
+  const mapApiEvent = (e: ApiEvent): EventItem => {
+    const [fromColor, toColor] = CATEGORY_GRADIENTS[e.category] ?? ["#4f46e5", "#7c3aed"];
+    return {
+      id: e.id,
+      eventCode: e.eventCode,
+      name: e.name,
+      venue: e.venue,
+      category: e.category,
+      dateTime: e.dateTime,
+      ticketPrice: Number(e.ticketPrice),
+      totalSeats: e.totalSeats,
+      availableSeats: e.availableSeats,
+      imageUrl: createEventCoverImage(e.name, e.category, fromColor, toColor),
+    };
+  };
+
+  const loadEvents = useCallback(async () => {
+    setIsLoadingEvents(true);
+    setEventsError(null);
+    try {
+      const { events: apiEvents } = await eventService.getEvents();
+      setEvents(apiEvents.map(mapApiEvent));
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to load events.";
+      setEventsError(message);
+    } finally {
+      setIsLoadingEvents(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadEvents();
+  }, [loadEvents]);
+
+  const mapApiBooking = (b: ApiBookingWithEvent): BookingItem => ({
+    id: b.id,
+    userId: b.userId,
+    eventId: b.eventId,
+    tickets: b.tickets,
+    unitPrice: Number(b.unitPrice),
+    totalPrice: Number(b.totalPrice),
+    status: b.status,
+    createdAt: b.createdAt,
+    cancelledAt: b.cancelledAt,
+    event: b.event
+      ? {
+          id: b.event.id,
+          eventCode: b.event.eventCode,
+          name: b.event.name,
+          venue: b.event.venue,
+          category: b.event.category,
+          dateTime: b.event.dateTime,
+          ticketPrice: Number(b.event.ticketPrice),
+          totalSeats: b.event.totalSeats,
+          availableSeats: b.event.availableSeats,
+        }
+      : undefined,
+  });
+
+  const loadMyBookings = useCallback(async () => {
+    setIsLoadingBookings(true);
+    setBookingsError(null);
+    try {
+      const { bookings: apiBookings } = await bookingService.getMyBookings();
+      setBookings(apiBookings.map(mapApiBooking));
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to load your bookings.";
+      setBookingsError(message);
+    } finally {
+      setIsLoadingBookings(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (currentUser) {
+      void loadMyBookings();
+    } else {
+      setBookings([]);
+      setBookingsError(null);
+    }
+  }, [currentUser, loadMyBookings]);
 
   const filteredEvents = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
@@ -95,57 +190,87 @@ export function App() {
     return bookings.filter((b) => b.userId === currentUser.id && b.status === "CONFIRMED").length;
   }, [bookings, currentUser]);
 
-  const handleLogin = (email: string, password: string): string | null => {
-    const matched = users.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    );
-    if (!matched) {
-      return "Invalid email or password.";
+  const openPendingBookingIfEligible = () => {
+    if (!pendingBookingEventId) return;
+    const target = events.find((e) => e.id === pendingBookingEventId) ?? null;
+    setPendingBookingEventId(null);
+    if (target && target.availableSeats > 0 && !isEventStarted(target.dateTime)) {
+      setBookingEvent(target);
     }
-    const { password: _pw, ...safeUser } = matched;
-    setCurrentUser(safeUser);
-    setAuthModal(null);
-    showNotice(`Signed in as ${safeUser.name} (${safeUser.role}).`);
-
-    if (pendingBookingEventId) {
-      const target = events.find((e) => e.id === pendingBookingEventId) ?? null;
-      setPendingBookingEventId(null);
-      if (target && target.availableSeats > 0 && !isEventStarted(target.dateTime)) {
-        setBookingEvent(target);
-      }
-    }
-    return null;
   };
 
-  const handleRegister = (name: string, email: string, password: string): string | null => {
-    const exists = users.some((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (exists) {
-      return "An account with this email already exists.";
+  const handleTabChange = (tab: ActiveTab) => {
+    if (tab === "admin" && currentUser?.role !== "ADMIN") {
+      setActiveTab("events");
+      showNotice("Admin privileges are required to access the Admin Dashboard.");
+      return;
     }
-    const newUserRecord: MockUserRecord = {
-      id: `user-${Date.now()}`,
-      name,
-      email,
-      password,
-      role: "USER",
-    };
-    setUsers((prev) => [...prev, newUserRecord]);
-    const { password: _pw, ...safeUser } = newUserRecord;
-    setCurrentUser(safeUser);
-    setAuthModal(null);
-    showNotice(`Account created! Welcome, ${safeUser.name}.`);
+    setActiveTab(tab);
+  };
 
-    if (pendingBookingEventId) {
-      const target = events.find((e) => e.id === pendingBookingEventId) ?? null;
-      setPendingBookingEventId(null);
-      if (target && target.availableSeats > 0 && !isEventStarted(target.dateTime)) {
-        setBookingEvent(target);
+  const handleLogin = async (email: string, password: string): Promise<string | null> => {
+    try {
+      const { user } = await authService.login({ email, password });
+      const authenticatedUser: User = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      };
+      setCurrentUser(authenticatedUser);
+      setAuthModal(null);
+      showNotice(`Signed in as ${authenticatedUser.name} (${authenticatedUser.role}).`);
+
+      if (pendingBookingEventId) {
+        openPendingBookingIfEligible();
+      } else {
+        setActiveTab(authenticatedUser.role === "ADMIN" ? "admin" : "events");
       }
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return err.message;
+      }
+      console.error("[Login Error]", err);
+      return err instanceof Error
+        ? err.message
+        : "Unable to sign in. Please ensure the backend server is running.";
     }
-    return null;
+  };
+
+  const handleRegister = async (
+    name: string,
+    email: string,
+    password: string
+  ): Promise<string | null> => {
+    try {
+      await authService.register({ name, email, password });
+      const { user } = await authService.login({ email, password });
+      const authenticatedUser: User = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      };
+      setCurrentUser(authenticatedUser);
+      setAuthModal(null);
+      setActiveTab("events");
+      showNotice(`Account created! Welcome, ${authenticatedUser.name}.`);
+      openPendingBookingIfEligible();
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return err.message;
+      }
+      console.error("[Register Error]", err);
+      return err instanceof Error
+        ? err.message
+        : "Unable to register. Please ensure the backend server is running.";
+    }
   };
 
   const handleLogout = () => {
+    authService.logout();
     setCurrentUser(null);
     setBookingEvent(null);
     if (activeTab === "admin") {
@@ -164,150 +289,150 @@ export function App() {
     setBookingEvent(event);
   };
 
-  const handleConfirmBooking = (eventId: string, tickets: number) => {
-    if (!currentUser) return;
+  const handleConfirmBooking = async (
+    eventId: string,
+    tickets: number
+  ): Promise<string | null> => {
+    if (!currentUser) return "Please sign in to book tickets.";
     const targetEvent = events.find((e) => e.id === eventId);
-    if (!targetEvent || targetEvent.availableSeats < tickets || isEventStarted(targetEvent.dateTime)) {
-      return;
-    }
 
-    const newBooking: BookingItem = {
-      id: `bkg-${Date.now()}`,
-      userId: currentUser.id,
-      eventId: targetEvent.id,
-      tickets,
-      unitPrice: targetEvent.ticketPrice,
-      totalPrice: Number((targetEvent.ticketPrice * tickets).toFixed(2)),
-      status: "CONFIRMED",
-      createdAt: new Date().toISOString(),
-      cancelledAt: null,
-    };
-
-    setEvents((prev) =>
-      prev.map((e) =>
-        e.id === eventId ? { ...e, availableSeats: e.availableSeats - tickets } : e
-      )
-    );
-    setBookings((prev) => [newBooking, ...prev]);
-    setBookingEvent(null);
-    showNotice(`Confirmed ${tickets} ${tickets === 1 ? "ticket" : "tickets"} for "${targetEvent.name}".`);
-  };
-
-  const handleCancelBooking = (bookingId: string) => {
-    const target = bookings.find((b) => b.id === bookingId);
-    if (!target || target.status !== "CONFIRMED") return;
-    const event = events.find((e) => e.id === target.eventId);
-    if (event && isEventStarted(event.dateTime)) return;
-
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? { ...b, status: "CANCELLED", cancelledAt: new Date().toISOString() }
-          : b
-      )
-    );
-    if (event) {
+    try {
+      await bookingService.createBooking({ eventId, tickets });
       setEvents((prev) =>
         prev.map((e) =>
-          e.id === event.id
-            ? { ...e, availableSeats: Math.min(e.totalSeats, e.availableSeats + target.tickets) }
+          e.id === eventId
+            ? { ...e, availableSeats: Math.max(0, e.availableSeats - tickets) }
             : e
         )
       );
+      await loadMyBookings();
+      setBookingEvent(null);
+      showNotice(
+        `Confirmed ${tickets} ${tickets === 1 ? "ticket" : "tickets"}${
+          targetEvent ? ` for "${targetEvent.name}"` : ""
+        }.`
+      );
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return err.message;
+      }
+      return err instanceof Error ? err.message : "Failed to complete booking.";
     }
-    showNotice(`Booking cancelled${event ? ` for "${event.name}"` : ""}. Seats restored.`);
   };
 
-  const handleAddEvent = (input: EventFormInput): string | null => {
-    const duplicate = events.some(
-      (e) => e.eventCode.toUpperCase() === input.eventCode.toUpperCase()
-    );
-    if (duplicate) {
-      return `Event code "${input.eventCode}" already exists.`;
+  const handleCancelBooking = async (bookingId: string): Promise<void> => {
+    const target = bookings.find((b) => b.id === bookingId);
+    setCancellingBookingId(bookingId);
+    setBookingsError(null);
+
+    try {
+      await bookingService.cancelBooking(bookingId);
+      if (target) {
+        setEvents((prev) =>
+          prev.map((e) =>
+            e.id === target.eventId
+              ? { ...e, availableSeats: Math.min(e.totalSeats, e.availableSeats + target.tickets) }
+              : e
+          )
+        );
+      }
+      await loadMyBookings();
+      const eventName = target?.event?.name ?? events.find((e) => e.id === target?.eventId)?.name;
+      showNotice(`Booking cancelled${eventName ? ` for "${eventName}"` : ""}. Seats restored.`);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to cancel booking.";
+      setBookingsError(message);
+    } finally {
+      setCancellingBookingId(null);
     }
-    const [fromColor, toColor] = CATEGORY_GRADIENTS[input.category] ?? ["#4f46e5", "#7c3aed"];
-    const newEvent: EventItem = {
-      id: `evt-${Date.now()}`,
-      eventCode: input.eventCode,
-      name: input.name,
-      venue: input.venue,
-      category: input.category,
-      dateTime: input.dateTime,
-      ticketPrice: input.ticketPrice,
-      totalSeats: input.totalSeats,
-      availableSeats: input.totalSeats,
-      imageUrl: createEventCoverImage(input.name, input.category, fromColor, toColor),
-    };
-    setEvents((prev) => [...prev, newEvent]);
-    showNotice(`Created event "${newEvent.name}" (${newEvent.eventCode}).`);
-    return null;
   };
 
-  const handleUpdateEvent = (eventId: string, input: EventFormInput): string | null => {
-    const duplicate = events.some(
-      (e) => e.id !== eventId && e.eventCode.toUpperCase() === input.eventCode.toUpperCase()
-    );
-    if (duplicate) {
-      return `Event code "${input.eventCode}" is already used by another event.`;
+  const handleAddEvent = async (input: EventFormInput): Promise<string | null> => {
+    if (currentUser?.role !== "ADMIN") return "Admin privileges required.";
+    try {
+      const { event } = await eventService.createEvent({
+        eventCode: input.eventCode,
+        name: input.name,
+        venue: input.venue,
+        category: input.category,
+        dateTime: input.dateTime,
+        ticketPrice: input.ticketPrice,
+        totalSeats: input.totalSeats,
+      });
+      await loadEvents();
+      showNotice(`Created event "${event.name}" (${event.eventCode}).`);
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) return err.message;
+      return err instanceof Error ? err.message : "Failed to create event.";
     }
-
-    const existing = events.find((e) => e.id === eventId);
-    if (!existing) return "Event not found.";
-
-    const bookedSeats = existing.totalSeats - existing.availableSeats;
-    if (input.totalSeats < bookedSeats) {
-      return `Total seats cannot be less than already booked seats (${bookedSeats}).`;
-    }
-
-    const [fromColor, toColor] = CATEGORY_GRADIENTS[input.category] ?? ["#4f46e5", "#7c3aed"];
-    setEvents((prev) =>
-      prev.map((e) =>
-        e.id === eventId
-          ? {
-              ...e,
-              eventCode: input.eventCode,
-              name: input.name,
-              venue: input.venue,
-              category: input.category,
-              dateTime: input.dateTime,
-              ticketPrice: input.ticketPrice,
-              totalSeats: input.totalSeats,
-              availableSeats: input.totalSeats - bookedSeats,
-              imageUrl: createEventCoverImage(input.name, input.category, fromColor, toColor),
-            }
-          : e
-      )
-    );
-    showNotice(`Updated event "${input.name}".`);
-    return null;
   };
 
-  const handleDeleteEvent = (eventId: string) => {
+  const handleUpdateEvent = async (
+    eventId: string,
+    input: EventFormInput
+  ): Promise<string | null> => {
+    if (currentUser?.role !== "ADMIN") return "Admin privileges required.";
+    try {
+      const { event } = await eventService.updateEvent(eventId, {
+        eventCode: input.eventCode,
+        name: input.name,
+        venue: input.venue,
+        category: input.category,
+        dateTime: input.dateTime,
+        ticketPrice: input.ticketPrice,
+        totalSeats: input.totalSeats,
+      });
+      await loadEvents();
+      showNotice(`Updated event "${event.name}".`);
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) return err.message;
+      return err instanceof Error ? err.message : "Failed to update event.";
+    }
+  };
+
+  const handleDeleteEvent = async (eventId: string): Promise<string | null> => {
+    if (currentUser?.role !== "ADMIN") return "Admin privileges required.";
     const target = events.find((e) => e.id === eventId);
-    setEvents((prev) => prev.filter((e) => e.id !== eventId));
-    showNotice(`Deleted event${target ? ` "${target.name}"` : ""}.`);
+    try {
+      await eventService.deleteEvent(eventId);
+      await loadEvents();
+      showNotice(`Deleted event${target ? ` "${target.name}"` : ""}.`);
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) return err.message;
+      return err instanceof Error ? err.message : "Failed to delete event.";
+    }
   };
 
-  const handleAddSeats = (eventId: string, seatsToAdd: number) => {
-    setEvents((prev) =>
-      prev.map((e) =>
-        e.id === eventId
-          ? {
-              ...e,
-              totalSeats: e.totalSeats + seatsToAdd,
-              availableSeats: e.availableSeats + seatsToAdd,
-            }
-          : e
-      )
-    );
-    showNotice(`Added ${seatsToAdd} seats.`);
+  const handleAddSeats = async (
+    eventId: string,
+    seatsToAdd: number
+  ): Promise<string | null> => {
+    if (currentUser?.role !== "ADMIN") return "Admin privileges required.";
+    try {
+      await eventService.addEventSeats(eventId, seatsToAdd);
+      await loadEvents();
+      showNotice(`Added ${seatsToAdd} seats.`);
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError) return err.message;
+      return err instanceof Error ? err.message : "Failed to add seats.";
+    }
   };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         currentUser={currentUser}
         bookingCount={userBookingCount}
         onOpenLogin={() => setAuthModal("login")}
@@ -379,20 +504,48 @@ export function App() {
               resultCount={filteredEvents.length}
             />
 
-            {filteredEvents.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-                <CalendarDays className="mx-auto mb-3 h-10 w-10 text-slate-400" />
-                <h2 className="text-lg font-bold text-slate-900">No matching events</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Try adjusting your search keywords, category, date range, or price filters.
-                </p>
+            {eventsError && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{eventsError}</span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setFilters(INITIAL_FILTERS)}
-                  className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                  onClick={() => void loadEvents()}
+                  className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"
                 >
-                  Clear All Filters
+                  Retry
                 </button>
+              </div>
+            )}
+
+            {isLoadingEvents ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+                <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-indigo-600" />
+                <h2 className="text-lg font-bold text-slate-900">Loading upcoming events...</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Fetching live event availability from the server.
+                </p>
+              </div>
+            ) : filteredEvents.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+                <CalendarDays className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+                <h2 className="text-lg font-bold text-slate-900">No upcoming events found</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {events.length === 0
+                    ? "No upcoming events are currently scheduled. An administrator can add events from the Admin Dashboard."
+                    : "Try adjusting your search keywords, category, date range, or price filters."}
+                </p>
+                {events.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilters(INITIAL_FILTERS)}
+                    className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                  >
+                    Clear All Filters
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -401,14 +554,6 @@ export function App() {
                 ))}
               </div>
             )}
-
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-              <Info className="h-4 w-4 shrink-0 text-indigo-500" />
-              <span>
-                Frontend demonstration mode: using mock event data and mock authentication. Sold-out
-                and already-started events have booking disabled.
-              </span>
-            </div>
           </div>
         )}
 
@@ -417,22 +562,41 @@ export function App() {
             currentUser={currentUser}
             bookings={bookings}
             events={events}
+            isLoading={isLoadingBookings}
+            error={bookingsError}
+            cancellingBookingId={cancellingBookingId}
+            onRetry={() => void loadMyBookings()}
             onCancelBooking={handleCancelBooking}
             onOpenLogin={() => setAuthModal("login")}
             onBrowseEvents={() => setActiveTab("events")}
           />
         )}
 
-        {activeTab === "admin" && currentUser?.role === "ADMIN" && (
-          <AdminDashboard
-            events={events}
-            bookings={bookings}
-            onAddEvent={handleAddEvent}
-            onUpdateEvent={handleUpdateEvent}
-            onDeleteEvent={handleDeleteEvent}
-            onAddSeats={handleAddSeats}
-          />
-        )}
+        {activeTab === "admin" &&
+          (currentUser?.role === "ADMIN" ? (
+            <AdminDashboard
+              events={events}
+              bookings={bookings}
+              onAddEvent={handleAddEvent}
+              onUpdateEvent={handleUpdateEvent}
+              onDeleteEvent={handleDeleteEvent}
+              onAddSeats={handleAddSeats}
+            />
+          ) : (
+            <section className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+              <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Administrator privileges are required to view this dashboard.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab("events")}
+                className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Back to Upcoming Events
+              </button>
+            </section>
+          ))}
       </main>
 
       {authModal === "login" && (

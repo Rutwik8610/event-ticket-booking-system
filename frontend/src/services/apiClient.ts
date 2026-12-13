@@ -16,17 +16,17 @@ export class ApiError extends Error {
 
 export function getAuthToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  return window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
 export function setAuthToken(token: string): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
 }
 
 export function clearAuthToken(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
 export interface ApiRequestOptions {
@@ -101,6 +101,10 @@ export async function apiRequest<T>(
         ? payload.message
         : `Request failed with status ${response.status}.`;
     throw new ApiError(errorMessage, response.status);
+  }
+
+  if (response.status !== 204 && !isJson) {
+    throw new ApiError("Unexpected non-JSON response from server.", response.status);
   }
 
   return payload as T;

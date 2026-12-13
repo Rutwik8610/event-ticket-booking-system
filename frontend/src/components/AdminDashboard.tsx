@@ -7,10 +7,10 @@ import { formatCurrency, formatEventDate, toDatetimeLocalValue } from "../utils/
 interface AdminDashboardProps {
   events: EventItem[];
   bookings: BookingItem[];
-  onAddEvent: (input: EventFormInput) => string | null;
-  onUpdateEvent: (eventId: string, input: EventFormInput) => string | null;
-  onDeleteEvent: (eventId: string) => void;
-  onAddSeats: (eventId: string, seatsToAdd: number) => void;
+  onAddEvent: (input: EventFormInput) => Promise<string | null>;
+  onUpdateEvent: (eventId: string, input: EventFormInput) => Promise<string | null>;
+  onDeleteEvent: (eventId: string) => Promise<string | null>;
+  onAddSeats: (eventId: string, seatsToAdd: number) => Promise<string | null>;
 }
 
 const EMPTY_FORM: EventFormInput = {
@@ -35,6 +35,8 @@ export function AdminDashboard({
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [formState, setFormState] = useState<EventFormInput>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [seatInputs, setSeatInputs] = useState<Record<string, string>>({});
 
   const totalCapacity = events.reduce((sum, e) => sum + e.totalSeats, 0);
@@ -67,7 +69,7 @@ export function AdminDashboard({
     setFormOpen(true);
   };
 
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!formState.eventCode.trim() || !formState.name.trim() || !formState.venue.trim()) {
       setFormError("Event code, name, and venue are required.");
@@ -90,26 +92,44 @@ export function AdminDashboard({
       dateTime: new Date(formState.dateTime).toISOString(),
     };
 
-    const err = editingEventId
-      ? onUpdateEvent(editingEventId, payload)
-      : onAddEvent(payload);
-
-    if (err) {
-      setFormError(err);
-      return;
-    }
-
-    setFormOpen(false);
-    setEditingEventId(null);
     setFormError(null);
+    setIsSubmitting(true);
+    try {
+      const err = editingEventId
+        ? await onUpdateEvent(editingEventId, payload)
+        : await onAddEvent(payload);
+
+      if (err) {
+        setFormError(err);
+        return;
+      }
+
+      setFormOpen(false);
+      setEditingEventId(null);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSeatSubmit = (eventId: string) => {
+  const handleSeatSubmit = async (eventId: string) => {
     const raw = seatInputs[eventId] ?? "10";
     const count = Number(raw);
     if (Number.isNaN(count) || count < 1) return;
-    onAddSeats(eventId, Math.floor(count));
+    setActionError(null);
+    const err = await onAddSeats(eventId, Math.floor(count));
+    if (err) {
+      setActionError(err);
+      return;
+    }
     setSeatInputs((prev) => ({ ...prev, [eventId]: "" }));
+  };
+
+  const handleDeleteClick = async (eventId: string) => {
+    setActionError(null);
+    const err = await onDeleteEvent(eventId);
+    if (err) {
+      setActionError(err);
+    }
   };
 
   return (
@@ -131,6 +151,12 @@ export function AdminDashboard({
           Add New Event
         </button>
       </div>
+
+      {actionError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {actionError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -285,9 +311,10 @@ export function AdminDashboard({
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+                disabled={isSubmitting}
+                className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {editingEventId ? "Save Changes" : "Create Event"}
+                {isSubmitting ? "Saving..." : editingEventId ? "Save Changes" : "Create Event"}
               </button>
             </div>
           </form>
@@ -346,7 +373,7 @@ export function AdminDashboard({
                       />
                       <button
                         type="button"
-                        onClick={() => handleSeatSubmit(event.id)}
+                        onClick={() => void handleSeatSubmit(event.id)}
                         className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                       >
                         <Armchair className="h-3.5 w-3.5" />
@@ -366,7 +393,7 @@ export function AdminDashboard({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDeleteEvent(event.id)}
+                        onClick={() => void handleDeleteClick(event.id)}
                         aria-label={`Delete ${event.name}`}
                         className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
                       >

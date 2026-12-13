@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import { Lock, LogIn, Mail, X } from "lucide-react";
 
 interface LoginFormProps {
-  onLogin: (email: string, password: string) => string | null;
+  onLogin: (email: string, password: string) => Promise<string | null>;
   onSwitchToRegister: () => void;
   onClose: () => void;
 }
@@ -11,23 +11,25 @@ export function LoginForm({ onLogin, onSwitchToRegister, onClose }: LoginFormPro
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
       setError("Please enter both email and password.");
       return;
     }
-    const err = onLogin(email.trim(), password);
-    if (err) {
-      setError(err);
-    }
-  };
 
-  const fillDemoCredentials = (demoEmail: string, demoPassword: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
     setError(null);
+    setIsSubmitting(true);
+    try {
+      const err = await onLogin(email.trim(), password);
+      if (err) {
+        setError(err);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -53,26 +55,6 @@ export function LoginForm({ onLogin, onSwitchToRegister, onClose }: LoginFormPro
           >
             <X className="h-5 w-5" />
           </button>
-        </div>
-
-        <div className="mb-4 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-900">
-          <p className="mb-2 font-semibold">Demo Accounts (Mock Auth):</p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials("alex@example.com", "password123")}
-              className="rounded-md bg-white px-2.5 py-1 font-medium text-indigo-700 shadow-xs ring-1 ring-indigo-200 hover:bg-indigo-50"
-            >
-              Use Demo User
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials("admin@eventpass.com", "admin123")}
-              className="rounded-md bg-white px-2.5 py-1 font-medium text-indigo-700 shadow-xs ring-1 ring-indigo-200 hover:bg-indigo-50"
-            >
-              Use Demo Admin
-            </button>
-          </div>
         </div>
 
         {error && (
@@ -120,10 +102,11 @@ export function LoginForm({ onLogin, onSwitchToRegister, onClose }: LoginFormPro
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+            disabled={isSubmitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <LogIn className="h-4 w-4" />
-            Sign In
+            {isSubmitting ? "Signing In..." : "Sign In"}
           </button>
         </form>
 

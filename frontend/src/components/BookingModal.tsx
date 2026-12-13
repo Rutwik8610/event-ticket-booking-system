@@ -5,12 +5,14 @@ import { formatCurrency, formatEventDate } from "../utils/formatters";
 
 interface BookingModalProps {
   event: EventItem;
-  onConfirmBooking: (eventId: string, tickets: number) => void;
+  onConfirmBooking: (eventId: string, tickets: number) => Promise<string | null>;
   onClose: () => void;
 }
 
 export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalProps) {
   const [tickets, setTickets] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const maxTickets = event.availableSeats;
   const totalPrice = event.ticketPrice * tickets;
@@ -23,10 +25,20 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
     setTickets((prev) => Math.min(maxTickets, prev + 1));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (tickets < 1 || tickets > maxTickets) return;
-    onConfirmBooking(event.id, tickets);
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const err = await onConfirmBooking(event.id, tickets);
+      if (err) {
+        setError(err);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -49,8 +61,9 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             aria-label="Close booking modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
           >
             <X className="h-5 w-5" />
           </button>
@@ -74,6 +87,12 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
           </div>
         </div>
 
+        {error && (
+          <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="ticket-quantity" className="mb-2 block text-sm font-medium text-slate-700">
@@ -83,7 +102,7 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
               <button
                 type="button"
                 onClick={handleDecrement}
-                disabled={tickets <= 1}
+                disabled={tickets <= 1 || isSubmitting}
                 aria-label="Decrease ticket quantity"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -95,6 +114,7 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
                 type="number"
                 min={1}
                 max={maxTickets}
+                disabled={isSubmitting}
                 value={tickets}
                 onChange={(e) => {
                   const val = Number(e.target.value);
@@ -102,13 +122,13 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
                     setTickets(Math.max(1, Math.min(maxTickets, Math.floor(val))));
                   }
                 }}
-                className="w-24 rounded-xl border border-slate-300 py-2 text-center text-base font-bold text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-24 rounded-xl border border-slate-300 py-2 text-center text-base font-bold text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60"
               />
 
               <button
                 type="button"
                 onClick={handleIncrement}
-                disabled={tickets >= maxTickets}
+                disabled={tickets >= maxTickets || isSubmitting}
                 aria-label="Increase ticket quantity"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -136,16 +156,18 @@ export function BookingModal({ event, onConfirmBooking, onClose }: BookingModalP
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              disabled={isSubmitting}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <CheckCircle2 className="h-4 w-4" />
-              Confirm Booking
+              {isSubmitting ? "Confirming..." : "Confirm Booking"}
             </button>
           </div>
         </form>

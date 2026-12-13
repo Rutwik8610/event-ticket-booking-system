@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import { Lock, Mail, User as UserIcon, UserPlus, X } from "lucide-react";
 
 interface RegisterFormProps {
-  onRegister: (name: string, email: string, password: string) => string | null;
+  onRegister: (name: string, email: string, password: string) => Promise<string | null>;
   onSwitchToLogin: () => void;
   onClose: () => void;
 }
@@ -13,8 +13,9 @@ export function RegisterForm({ onRegister, onSwitchToLogin, onClose }: RegisterF
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) {
       setError("Name must be at least 2 characters.");
@@ -28,9 +29,16 @@ export function RegisterForm({ onRegister, onSwitchToLogin, onClose }: RegisterF
       setError("Passwords do not match.");
       return;
     }
-    const err = onRegister(name.trim(), email.trim(), password);
-    if (err) {
-      setError(err);
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const err = await onRegister(name.trim(), email.trim(), password);
+      if (err) {
+        setError(err);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -140,10 +148,11 @@ export function RegisterForm({ onRegister, onSwitchToLogin, onClose }: RegisterF
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+            disabled={isSubmitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <UserPlus className="h-4 w-4" />
-            Create Account
+            {isSubmitting ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 

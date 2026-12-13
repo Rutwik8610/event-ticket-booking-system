@@ -1,4 +1,4 @@
-import { BookingItem, EventItem, MockUserRecord } from "../types";
+import { EventItem } from "../types";
 
 /**
  * Generates a crisp, self-contained SVG cover image for an event category
@@ -40,23 +40,6 @@ const daysFromNowIso = (days: number, hour = 19): string => {
 };
 
 export const EVENT_CATEGORIES = ["Music", "Technology", "Business", "Arts", "Sports"] as const;
-
-export const INITIAL_MOCK_USERS: MockUserRecord[] = [
-  {
-    id: "user-1",
-    name: "Alex Rivera",
-    email: "alex@example.com",
-    password: "password123",
-    role: "USER",
-  },
-  {
-    id: "admin-1",
-    name: "Admin Coordinator",
-    email: "admin@eventpass.com",
-    password: "admin123",
-    role: "ADMIN",
-  },
-];
 
 export const INITIAL_MOCK_EVENTS: EventItem[] = [
   {
@@ -130,30 +113,5 @@ export const INITIAL_MOCK_EVENTS: EventItem[] = [
     totalSeats: 80,
     availableSeats: 15,
     imageUrl: createEventCoverImage("Full-Stack Security", "Technology", "#334155", "#0f172a"),
-  },
-];
-
-export const INITIAL_MOCK_BOOKINGS: BookingItem[] = [
-  {
-    id: "bkg-101",
-    userId: "user-1",
-    eventId: "evt-1",
-    tickets: 2,
-    unitPrice: 65,
-    totalPrice: 130,
-    status: "CONFIRMED",
-    createdAt: daysFromNowIso(-2, 11),
-    cancelledAt: null,
-  },
-  {
-    id: "bkg-102",
-    userId: "user-1",
-    eventId: "evt-4",
-    tickets: 1,
-    unitPrice: 35,
-    totalPrice: 35,
-    status: "CANCELLED",
-    createdAt: daysFromNowIso(-4, 15),
-    cancelledAt: daysFromNowIso(-3, 9),
   },
 ];
