@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { Role } from "../../generated/prisma/client.js";
+import { Role, User } from "../../generated/prisma/client.js";
 import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import { AppError } from "../middleware/errorHandler.js";
@@ -26,6 +26,17 @@ const safeUserSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+
+function toSafeUser(user: User): SafeUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
 
 export async function registerUser(input: RegisterInput): Promise<SafeUser> {
   const existing = await prisma.user.findUnique({
@@ -76,14 +87,5 @@ export async function loginUser(
     { expiresIn: "1d" }
   );
 
-  const safeUser: SafeUser = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-  };
-
-  return { token, user: safeUser };
+  return { token, user: toSafeUser(user) };
 }
