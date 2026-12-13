@@ -136,8 +136,11 @@ export function AdminDashboard({
     <section className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Admin Dashboard</h2>
-          <p className="text-sm text-slate-500">
+          <span className="text-xs font-bold uppercase tracking-wider text-violet-400">
+            Administration
+          </span>
+          <h2 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Admin Dashboard</h2>
+          <p className="text-sm text-slate-400">
             Create, update, delete events, and manage seat capacity.
           </p>
         </div>
@@ -145,7 +148,7 @@ export function AdminDashboard({
         <button
           type="button"
           onClick={openCreateForm}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#3B82F6] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#8B5CF6]/25 transition-all hover:brightness-110"
         >
           <PlusCircle className="h-4 w-4" />
           Add New Event
@@ -153,103 +156,106 @@ export function AdminDashboard({
       </div>
 
       {actionError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
           {actionError}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div className="rounded-2xl border border-white/10 bg-[#17213A] p-4 shadow-md">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Total Events
           </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{events.length}</p>
+          <p className="mt-1 text-2xl font-bold text-white">{events.length}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div className="rounded-2xl border border-white/10 bg-[#17213A] p-4 shadow-md">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Total Seat Capacity
           </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{totalCapacity}</p>
+          <p className="mt-1 text-2xl font-bold text-white">{totalCapacity}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div className="rounded-2xl border border-white/10 bg-[#17213A] p-4 shadow-md">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Available Seats
           </p>
-          <p className="mt-1 text-2xl font-bold text-indigo-600">{totalAvailable}</p>
+          <p className="mt-1 text-2xl font-bold text-blue-400">{totalAvailable}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div className="rounded-2xl border border-white/10 bg-[#17213A] p-4 shadow-md">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Confirmed Bookings
           </p>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">{confirmedBookingsCount}</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-400">{confirmedBookingsCount}</p>
         </div>
       </div>
 
       {formOpen && (
-        <div className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-[#8B5CF6]/40 bg-[#11182B] p-6 shadow-xl">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-bold text-slate-900">
+            <h3 className="text-lg font-bold text-white">
               {editingEventId ? "Update Event" : "Create New Event"}
             </h3>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
               aria-label="Close event form"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
           {formError && (
-            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200">
               {formError}
             </div>
           )}
 
-          <form onSubmit={handleFormSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <form
+            onSubmit={handleFormSubmit}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Event Code</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Event Code</label>
               <input
                 type="text"
                 required
                 value={formState.eventCode}
                 onChange={(e) => setFormState((prev) => ({ ...prev, eventCode: e.target.value }))}
                 placeholder="e.g. TECH-2026-09"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Event Name</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Event Name</label>
               <input
                 type="text"
                 required
                 value={formState.name}
                 onChange={(e) => setFormState((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder="Event title"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Venue</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Venue</label>
               <input
                 type="text"
                 required
                 value={formState.venue}
                 onChange={(e) => setFormState((prev) => ({ ...prev, venue: e.target.value }))}
                 placeholder="Venue location"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Category</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Category</label>
               <select
                 value={formState.category}
                 onChange={(e) => setFormState((prev) => ({ ...prev, category: e.target.value }))}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
               >
                 {EVENT_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -260,19 +266,21 @@ export function AdminDashboard({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Date &amp; Time</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Date &amp; Time
+              </label>
               <input
                 type="datetime-local"
                 required
                 value={formState.dateTime}
                 onChange={(e) => setFormState((prev) => ({ ...prev, dateTime: e.target.value }))}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Price ($)</label>
+                <label className="mb-1 block text-xs font-medium text-slate-300">Price ($)</label>
                 <input
                   type="number"
                   min={0}
@@ -282,11 +290,13 @@ export function AdminDashboard({
                   onChange={(e) =>
                     setFormState((prev) => ({ ...prev, ticketPrice: Number(e.target.value) }))
                   }
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Total Seats</label>
+                <label className="mb-1 block text-xs font-medium text-slate-300">
+                  Total Seats
+                </label>
                 <input
                   type="number"
                   min={0}
@@ -296,7 +306,7 @@ export function AdminDashboard({
                   onChange={(e) =>
                     setFormState((prev) => ({ ...prev, totalSeats: Number(e.target.value) }))
                   }
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-white/15 bg-[#0B1020] px-3 py-2 text-sm text-white focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
                 />
               </div>
             </div>
@@ -305,14 +315,14 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#3B82F6] px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-[#8B5CF6]/25 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? "Saving..." : editingEventId ? "Save Changes" : "Create Event"}
               </button>
@@ -321,10 +331,10 @@ export function AdminDashboard({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#11182B] shadow-lg">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <table className="min-w-full divide-y divide-white/10 text-left text-sm">
+            <thead className="bg-[#17213A] text-xs font-semibold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="px-4 py-3.5">Event</th>
                 <th className="px-4 py-3.5">Category</th>
@@ -335,27 +345,27 @@ export function AdminDashboard({
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-white/10">
               {events.map((event) => (
-                <tr key={event.id} className="hover:bg-slate-50/70">
+                <tr key={event.id} className="transition-colors hover:bg-white/[0.03]">
                   <td className="px-4 py-3.5">
-                    <p className="font-semibold text-slate-900">{event.name}</p>
-                    <p className="text-xs text-slate-500">{event.eventCode}</p>
+                    <p className="font-semibold text-white">{event.name}</p>
+                    <p className="text-xs text-slate-400">{event.eventCode}</p>
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                    <span className="rounded-md bg-[#8B5CF6]/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-[#8B5CF6]/30">
                       {event.category}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-slate-600">
+                  <td className="px-4 py-3.5 text-slate-300">
                     <p>{formatEventDate(event.dateTime)}</p>
-                    <p className="text-xs text-slate-400">{event.venue}</p>
+                    <p className="text-xs text-slate-500">{event.venue}</p>
                   </td>
-                  <td className="px-4 py-3.5 font-semibold text-slate-900">
+                  <td className="px-4 py-3.5 font-semibold text-white">
                     {formatCurrency(event.ticketPrice)}
                   </td>
-                  <td className="px-4 py-3.5 text-slate-700">
-                    <span className="font-semibold">{event.availableSeats}</span> /{" "}
+                  <td className="px-4 py-3.5 text-slate-300">
+                    <span className="font-semibold text-white">{event.availableSeats}</span> /{" "}
                     {event.totalSeats}
                   </td>
                   <td className="px-4 py-3.5">
@@ -369,12 +379,12 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setSeatInputs((prev) => ({ ...prev, [event.id]: e.target.value }))
                         }
-                        className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none"
+                        className="w-16 rounded-lg border border-white/15 bg-[#0B1020] px-2 py-1 text-xs text-white placeholder:text-slate-500 focus:border-[#8B5CF6] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => void handleSeatSubmit(event.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
                       >
                         <Armchair className="h-3.5 w-3.5" />
                         <Plus className="h-3 w-3" />
@@ -387,7 +397,7 @@ export function AdminDashboard({
                         type="button"
                         onClick={() => openEditForm(event)}
                         aria-label={`Edit ${event.name}`}
-                        className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 hover:text-indigo-600"
+                        className="rounded-lg border border-white/15 bg-[#17213A] p-1.5 text-slate-300 hover:border-[#8B5CF6]/50 hover:text-violet-300"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -395,7 +405,7 @@ export function AdminDashboard({
                         type="button"
                         onClick={() => void handleDeleteClick(event.id)}
                         aria-label={`Delete ${event.name}`}
-                        className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg border border-white/15 bg-[#17213A] p-1.5 text-slate-300 hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

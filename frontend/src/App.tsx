@@ -36,11 +36,13 @@ const INITIAL_FILTERS: FilterState = {
 };
 
 const CATEGORY_GRADIENTS: Record<string, [string, string]> = {
-  Music: ["#4f46e5", "#9333ea"],
-  Technology: ["#0284c7", "#0f766e"],
-  Business: ["#1e293b", "#475569"],
-  Arts: ["#db2777", "#ea580c"],
-  Sports: ["#059669", "#0d9488"],
+  Music: ["#8B5CF6", "#3B82F6"],
+  Technology: ["#3B82F6", "#06B6D4"],
+  Sports: ["#10B981", "#3B82F6"],
+  Comedy: ["#EC4899", "#8B5CF6"],
+  Workshop: ["#6366F1", "#8B5CF6"],
+  Business: ["#1E293B", "#3B82F6"],
+  Arts: ["#DB2777", "#EA580C"],
 };
 
 export function App() {
@@ -429,7 +431,12 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#0B1020] text-[#F8FAFC]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed left-1/2 top-0 -z-0 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#8B5CF6]/10 blur-[120px]"
+      />
+
       <Navbar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -440,17 +447,17 @@ export function App() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {notice && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               <span>{notice}</span>
             </div>
             <button
               type="button"
               onClick={() => setNotice(null)}
-              className="text-xs font-semibold text-emerald-700 hover:underline"
+              className="text-xs font-semibold text-emerald-300 hover:underline"
             >
               Dismiss
             </button>
@@ -473,17 +480,21 @@ export function App() {
 
         {activeTab === "events" && (
           <div className="space-y-6">
-            <section className="rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 p-6 text-white shadow-sm sm:p-8">
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r from-[#11182B] via-[#17213A] to-[#11182B] p-6 text-white shadow-xl sm:p-8">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none -right-16 -top-16 absolute h-56 w-56 rounded-full bg-[#8B5CF6]/20 blur-3xl"
+              />
+              <div className="relative z-10 flex flex-col justify-between gap-4 md:flex-row md:items-center">
                 <div className="max-w-2xl">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
-                    <Sparkles className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8B5CF6]/30 bg-[#8B5CF6]/15 px-3 py-1 text-xs font-semibold tracking-wide text-violet-200">
+                    <Sparkles className="h-3.5 w-3.5 text-violet-300" />
                     Live Event Discovery
                   </span>
-                  <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                     Discover &amp; Book Upcoming Events
                   </h1>
-                  <p className="mt-2 text-sm text-indigo-100 sm:text-base">
+                  <p className="mt-2 text-sm text-slate-300 sm:text-base">
                     Browse concerts, tech summits, workshops, and sports finals. Reserve seats
                     instantly with real-time availability tracking.
                   </p>
@@ -494,14 +505,14 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setAuthModal("login")}
-                      className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-50"
+                      className="rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#3B82F6] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#8B5CF6]/25 hover:brightness-110"
                     >
                       Sign In to Book
                     </button>
                     <button
                       type="button"
                       onClick={() => setAuthModal("register")}
-                      className="rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20"
+                      className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/10"
                     >
                       Create Account
                     </button>
@@ -519,7 +530,7 @@ export function App() {
             />
 
             {eventsError && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{eventsError}</span>
@@ -527,7 +538,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => void loadEvents()}
-                  className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"
+                  className="rounded-lg border border-rose-500/30 bg-[#11182B] px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
                 >
                   Retry
                 </button>
@@ -535,18 +546,18 @@ export function App() {
             )}
 
             {isLoadingEvents ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-                <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-indigo-600" />
-                <h2 className="text-lg font-bold text-slate-900">Loading upcoming events...</h2>
-                <p className="mt-1 text-sm text-slate-500">
+              <div className="rounded-2xl border border-white/10 bg-[#11182B] p-12 text-center shadow-lg">
+                <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-[#8B5CF6]" />
+                <h2 className="text-lg font-bold text-white">Loading upcoming events...</h2>
+                <p className="mt-1 text-sm text-slate-400">
                   Fetching live event availability from the server.
                 </p>
               </div>
             ) : filteredEvents.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-                <CalendarDays className="mx-auto mb-3 h-10 w-10 text-slate-400" />
-                <h2 className="text-lg font-bold text-slate-900">No upcoming events found</h2>
-                <p className="mt-1 text-sm text-slate-500">
+              <div className="rounded-2xl border border-white/10 bg-[#17213A] p-12 text-center shadow-lg">
+                <CalendarDays className="mx-auto mb-3 h-10 w-10 text-slate-500" />
+                <h2 className="text-lg font-bold text-white">No upcoming events found</h2>
+                <p className="mt-1 text-sm text-slate-400">
                   {events.length === 0
                     ? "No upcoming events are currently scheduled. An administrator can add events from the Admin Dashboard."
                     : "Try adjusting your search keywords, category, date range, or price filters."}
@@ -555,7 +566,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setFilters(INITIAL_FILTERS)}
-                    className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                    className="mt-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#3B82F6] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#8B5CF6]/20 hover:brightness-110"
                   >
                     Clear All Filters
                   </button>
@@ -597,15 +608,15 @@ export function App() {
               onAddSeats={handleAddSeats}
             />
           ) : (
-            <section className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
-              <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
-              <p className="mt-2 text-sm text-slate-500">
+            <section className="rounded-2xl border border-rose-500/30 bg-[#17213A] p-8 text-center shadow-lg">
+              <h2 className="text-xl font-bold text-white">Access Restricted</h2>
+              <p className="mt-2 text-sm text-slate-400">
                 Administrator privileges are required to view this dashboard.
               </p>
               <button
                 type="button"
                 onClick={() => setActiveTab("events")}
-                className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="mt-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#3B82F6] px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
               >
                 Back to Upcoming Events
               </button>
