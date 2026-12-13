@@ -6,5 +6,16 @@ module.exports = {
   moduleNameMapper: {
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },
+  transform: {
+    "^.+\\.tsx?$": [
+      "ts-jest",
+      {
+        tsconfig: {
+          rootDir: ".",
+          types: ["node", "jest"],
+        },
+      },
+    ],
+  },
   clearMocks: true,
 };
