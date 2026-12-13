@@ -3,6 +3,8 @@ import { AlertCircle, CalendarDays, CheckCircle2, Loader2, Sparkles } from "luci
 import { AdminDashboard } from "./components/AdminDashboard";
 import { BookingModal } from "./components/BookingModal";
 import { EventCard } from "./components/EventCard";
+import { Footer } from "./components/Footer";
+import { HomePage } from "./components/HomePage";
 import { LoginForm } from "./components/LoginForm";
 import { MyBookings } from "./components/MyBookings";
 import { Navbar } from "./components/Navbar";
@@ -51,9 +53,7 @@ export function App() {
   const [bookingsError, setBookingsError] = useState<string | null>(null);
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
-    getStoredUser()?.role === "ADMIN" ? "admin" : "events"
-  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>("home");
   const [authModal, setAuthModal] = useState<AuthModalMode>(null);
   const [bookingEvent, setBookingEvent] = useState<EventItem | null>(null);
   const [pendingBookingEventId, setPendingBookingEventId] = useState<string | null>(null);
@@ -274,7 +274,7 @@ export function App() {
     setCurrentUser(null);
     setBookingEvent(null);
     if (activeTab === "admin") {
-      setActiveTab("events");
+      setActiveTab("home");
     }
     showNotice("You have been logged out.");
   };
@@ -429,7 +429,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Navbar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -440,7 +440,7 @@ export function App() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {notice && (
           <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             <div className="flex items-center gap-2">
@@ -455,6 +455,20 @@ export function App() {
               Dismiss
             </button>
           </div>
+        )}
+
+        {activeTab === "home" && (
+          <HomePage
+            currentUser={currentUser}
+            events={events}
+            isLoadingEvents={isLoadingEvents}
+            eventsError={eventsError}
+            onExploreEvents={() => handleTabChange("events")}
+            onViewBookings={() => handleTabChange("bookings")}
+            onOpenRegister={() => setAuthModal("register")}
+            onBookClick={handleBookClick}
+            onRetryEvents={() => void loadEvents()}
+          />
         )}
 
         {activeTab === "events" && (
@@ -598,6 +612,8 @@ export function App() {
             </section>
           ))}
       </main>
+
+      <Footer onTabChange={handleTabChange} />
 
       {authModal === "login" && (
         <LoginForm

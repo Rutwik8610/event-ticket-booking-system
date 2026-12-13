@@ -38,20 +38,20 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
   }
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
       <div className="relative h-44 w-full overflow-hidden bg-slate-100">
         <img
           src={event.imageUrl}
           alt={event.name}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        <span className="absolute right-3 top-3 rounded-lg bg-slate-900/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+        <span className="absolute right-3 top-3 rounded-lg bg-slate-900/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
           {event.eventCode}
         </span>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
           <span className="rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
             {event.category}
           </span>
@@ -105,7 +105,7 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
             }`}
           >
             <Ticket className="h-4 w-4" />
-            {started ? "Started" : soldOut ? "Sold Out" : "Book Now"}
+            {started ? "Started" : soldOut ? "Sold Out" : "Book Tickets"}
           </button>
         </div>
       </div>

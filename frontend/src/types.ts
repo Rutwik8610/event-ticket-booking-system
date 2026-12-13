@@ -2,7 +2,7 @@ export type Role = "USER" | "ADMIN";
 
 export type BookingStatus = "CONFIRMED" | "CANCELLED";
 
-export type ActiveTab = "events" | "bookings" | "admin";
+export type ActiveTab = "home" | "events" | "bookings" | "admin";
 
 export type AuthModalMode = "login" | "register" | null;
 

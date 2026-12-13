@@ -39,7 +39,15 @@ const daysFromNowIso = (days: number, hour = 19): string => {
   return date.toISOString();
 };
 
-export const EVENT_CATEGORIES = ["Music", "Technology", "Business", "Arts", "Sports"] as const;
+export const EVENT_CATEGORIES = [
+  "Music",
+  "Technology",
+  "Sports",
+  "Comedy",
+  "Workshop",
+  "Business",
+  "Arts",
+] as const;
 
 export const INITIAL_MOCK_EVENTS: EventItem[] = [
   {
